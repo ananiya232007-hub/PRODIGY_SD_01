@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="theme-color" content="#f7f6f2" />
+  <link rel="manifest" href="manifest.json" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thermoscope — Realistic 3D Temperature Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Three.js CDN for realistic 3D WebGL background (with CSS fallback if blocked) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body data-scene="mild">
+
+  <!-- ================= REALISTIC 3D BACKGROUND STAGE ================= -->
+  <div class="bg-stage" id="bg-stage" aria-hidden="true">
+    <!-- Optional local video background (visible behind/above 3D when present) -->
+    <video class="bg-video" id="bg-video" autoplay muted loop playsinline>
+      <source src="assets/temperature-background.mp4" type="video/mp4" />
+    </video>
+
+    <!-- Three.js WebGL canvas (realistic 3D weather & terrain) -->
+    <canvas id="webgl-canvas" class="webgl-canvas"></canvas>
+
+    <!-- CSS Fallback Scenes (automatically shown if WebGL/Three.js fails) -->
+    <div class="css-fallback" id="css-fallback">
+      <div class="fb-scene fb-cold">
+        <div class="fb-cloud"></div>
+        <div class="fb-cloud fb-cloud-2"></div>
+        <div class="fb-rain"></div>
+        <div class="fb-ground fb-snow"></div>
+      </div>
+      <div class="fb-scene fb-mild">
+        <div class="fb-sun"></div>
+        <div class="fb-hill fb-hill-1"></div>
+        <div class="fb-hill fb-hill-2"></div>
+      </div>
+      <div class="fb-scene fb-hot">
+        <div class="fb-sun fb-sun-hot"></div>
+        <div class="fb-heat"></div>
+        <div class="fb-dune"></div>
+      </div>
+    </div>
+
+    <!-- Subtle atmospheric vignette so UI stays readable -->
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- ================= NAVIGATION ================= -->
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="#top">
+        <span class="brand-orb"></span>
+        <span class="brand-text">THERMO<em>SCOPE</em></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#studio">Studio</a></li>
+        <li><a href="#timeline">Timeline</a></li>
+        <li><a href="#guide">Scale Guide</a></li>
+        <li><a href="#notes">Field Notes</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          REALISTIC 3D TEMPERATURE STUDIO
+        </p>
+        <h1 class="hero-title">
+          Convert any degree.<br />
+          <span class="accent-gradient">Watch the 3D world react.</span>
+        </h1>
+        <p class="hero-lead">
+          Enter a temperature and the live 3D environment transforms — freezing snow and rain,
+          sunlit rolling hills, or scorching desert dunes with rising embers.
+        </p>
+        <div class="hero-cta">
+          <button id="cta-open" class="btn btn-primary" type="button">Start converting</button>
+          <button id="cta-explore" class="btn btn-ghost" type="button">Scrub the timeline</button>
+        </div>
+
+        <!-- Live 3D Thermometer Stage -->
+        <div class="hero-stage">
+          <div class="thermo-3d" id="thermo-3d">
+            <div class="thermo-tube">
+              <div class="thermo-liquid" id="hero-liquid"></div>
+              <div class="thermo-glass"></div>
+              <div class="thermo-bulb"></div>
+            </div>
+            <div class="thermo-ticks">
+              <span>100°</span><span>50°</span><span>0°</span><span>-50°</span>
+            </div>
+          </div>
+
+          <div class="hero-readout" id="hero-readout">
+            <span class="readout-label">3D ENVIRONMENT</span>
+            <strong class="readout-scene" id="hero-scene-name">Mild Daylight</strong>
+            <span class="readout-value" id="hero-scene-temp">20.00 °C</span>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric">
+              <span class="metric-num" id="metric-count">0</span>
+              <span class="metric-cap">Conversions</span>
+            </div>
+            <div class="metric">
+              <span class="metric-num">3</span>
+              <span class="metric-cap">Scales</span>
+            </div>
+            <div class="metric">
+              <span class="metric-num">±0.01</span>
+              <span class="metric-cap">Precision</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STUDIO ================= -->
+    <section id="studio" class="section">
+      <div class="section-head">
+        <span class="section-kicker">01 — CONVERTER</span>
+        <h2 class="section-title">The <span class="accent-gradient">Studio</span></h2>
+        <p class="section-sub">Enter a value, pick a scale, and transform the 3D world behind it.</p>
+      </div>
+
+      <div class="studio-grid">
+        <!-- Input card -->
+        <div class="card card-control tilt-card">
+          <div class="card-bar">
+            <span class="bar-dot"></span>
+            <span class="bar-title">INPUT</span>
+            <span class="bar-badge" id="status-badge">READY</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="temp-input">Temperature</label>
+            <div class="input-wrap">
+              <input id="temp-input" class="input" type="number" step="any" placeholder="e.g. 25" autocomplete="off" />
+              <span class="input-unit" id="input-unit">°C</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Source scale</span>
+            <div class="scale-tabs" role="group" aria-label="Select source scale">
+              <button class="scale-tab is-active" data-unit="C" type="button">
+                <span class="tab-sym">°C</span><span class="tab-name">Celsius</span>
+              </button>
+              <button class="scale-tab" data-unit="F" type="button">
+                <span class="tab-sym">°F</span><span class="tab-name">Fahrenheit</span>
+              </button>
+              <button class="scale-tab" data-unit="K" type="button">
+                <span class="tab-sym">K</span><span class="tab-name">Kelvin</span>
+              </button>
+            </div>
+            <select id="unit-select" class="hidden-select" aria-hidden="true" tabindex="-1">
+              <option value="C">Celsius</option>
+              <option value="F">Fahrenheit</option>
+              <option value="K">Kelvin</option>
+            </select>
+          </div>
+
+          <div class="actions">
+            <button id="convert-btn" class="btn btn-primary" type="button">Convert</button>
+            <button id="reset-btn" class="btn btn-ghost" type="button">Reset</button>
+          </div>
+
+          <div id="error-box" class="error-box" role="alert" aria-live="polite"></div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-grid">
+          <article class="card result-card tilt-card" id="res-c">
+            <div class="res-top"><span class="res-name">Celsius</span><span class="res-unit">°C</span></div>
+            <div class="res-value" id="val-c">—</div>
+            <div class="res-track"><div class="res-fill fill-c" id="bar-c"></div></div>
+            <div class="res-note" id="note-c">Awaiting input</div>
+          </article>
+          <article class="card result-card tilt-card" id="res-f">
+            <div class="res-top"><span class="res-name">Fahrenheit</span><span class="res-unit">°F</span></div>
+            <div class="res-value" id="val-f">—</div>
+            <div class="res-track"><div class="res-fill fill-f" id="bar-f"></div></div>
+            <div class="res-note" id="note-f">Awaiting input</div>
+          </article>
+          <article class="card result-card tilt-card" id="res-k">
+            <div class="res-top"><span class="res-name">Kelvin</span><span class="res-unit">K</span></div>
+            <div class="res-value" id="val-k">—</div>
+            <div class="res-track"><div class="res-fill fill-k" id="bar-k"></div></div>
+            <div class="res-note" id="note-k">Awaiting input</div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Presets + History -->
+      <div class="studio-lower">
+        <div class="card preset-card">
+          <div class="card-bar">
+            <span class="bar-dot"></span>
+            <span class="bar-title">QUICK PRESETS</span>
+          </div>
+          <div class="preset-grid" id="preset-grid">
+            <button class="preset" data-c="-273.15" type="button"><strong>Absolute Zero</strong><span>-273.15 °C</span></button>
+            <button class="preset" data-c="-10" type="button"><strong>Freezing Rain</strong><span>-10 °C</span></button>
+            <button class="preset" data-c="20" type="button"><strong>Room Daylight</strong><span>20 °C</span></button>
+            <button class="preset" data-c="37" type="button"><strong>Body Temp</strong><span>37 °C</span></button>
+            <button class="preset" data-c="100" type="button"><strong>Boiling Heat</strong><span>100 °C</span></button>
+            <button class="preset" data-c="5505" type="button"><strong>Solar Surface</strong><span>5505 °C</span></button>
+          </div>
+        </div>
+
+        <div class="card history-card">
+          <div class="card-bar">
+            <span class="bar-dot"></span>
+            <span class="bar-title">HISTORY</span>
+            <button id="clear-history" class="bar-link" type="button">Clear</button>
+          </div>
+          <div class="history-list" id="history-list">
+            <p class="history-empty">No conversions yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TIMELINE ================= -->
+    <section id="timeline" class="section">
+      <div class="section-head">
+        <span class="section-kicker">02 — EXPLORER</span>
+        <h2 class="section-title">Thermal <span class="accent-gradient">Timeline</span></h2>
+        <p class="section-sub">Drag the slider to scrub through temperatures and watch the 3D world morph.</p>
+      </div>
+
+      <div class="card timeline-card">
+        <div class="timeline-readout">
+          <div class="tl-readout-item"><span class="tl-cap">Celsius</span><strong id="tl-c">20.00 °C</strong></div>
+          <div class="tl-readout-item"><span class="tl-cap">Fahrenheit</span><strong id="tl-f">68.00 °F</strong></div>
+          <div class="tl-readout-item"><span class="tl-cap">Kelvin</span><strong id="tl-k">293.15 K</strong></div>
+          <div class="tl-readout-item"><span class="tl-cap">3D Environment</span><strong id="tl-env">Mild Daylight</strong></div>
+        </div>
+
+        <div class="slider-wrap">
+          <input id="timeline-slider" class="timeline-slider" type="range" min="-273.15" max="6000" step="0.05" value="20" aria-label="Temperature in Celsius" />
+          <div class="slider-labels">
+            <span>-273°C</span><span>0°C</span><span>100°C</span><span>1000°C</span><span>6000°C</span>
+          </div>
+        </div>
+
+        <div class="timeline-strip">
+          <div class="strip-seg seg-cold"><span>Snow & Rain</span><small>below 8°C</small></div>
+          <div class="strip-seg seg-mild"><span>Sunny Hills</span><small>8°C – 55°C</small></div>
+          <div class="strip-seg seg-warm"><span>Warm Heat</span><small>55°C – 100°C</small></div>
+          <div class="strip-seg seg-hot"><span>Desert / Sun</span><small>above 100°C</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCALE GUIDE ================= -->
+    <section id="guide" class="section">
+      <div class="section-head">
+        <span class="section-kicker">03 — REFERENCE</span>
+        <h2 class="section-title">Scale <span class="accent-gradient">Guide</span></h2>
+        <p class="section-sub">Reference points and exact conversion formulas.</p>
+      </div>
+
+      <div class="guide-grid">
+        <div class="card table-card">
+          <div class="card-bar"><span class="bar-dot"></span><span class="bar-title">REFERENCE POINTS</span></div>
+          <div class="table-wrap">
+            <table class="scale-table">
+              <thead>
+                <tr><th>Reference</th><th>°C</th><th>°F</th><th>K</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Absolute Zero</td><td>-273.15</td><td>-459.67</td><td>0</td></tr>
+                <tr><td>Water Freezes</td><td>0</td><td>32</td><td>273.15</td></tr>
+                <tr><td>Cold Winter Day</td><td>-10</td><td>14</td><td>263.15</td></tr>
+                <tr><td>Room Temperature</td><td>20</td><td>68</td><td>293.15</td></tr>
+                <tr><td>Human Body</td><td>37</td><td>98.6</td><td>310.15</td></tr>
+                <tr><td>Hot Summer Day</td><td>40</td><td>104</td><td>313.15</td></tr>
+                <tr><td>Water Boils</td><td>100</td><td>212</td><td>373.15</td></tr>
+                <tr><td>Sun Surface</td><td>5505</td><td>9941</td><td>5778</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card formula-card">
+          <div class="card-bar"><span class="bar-dot"></span><span class="bar-title">FORMULAS</span></div>
+          <div class="formula-list">
+            <div class="formula"><span class="formula-cap">Celsius → Fahrenheit</span><code>°F = (°C × 9/5) + 32</code></div>
+            <div class="formula"><span class="formula-cap">Celsius → Kelvin</span><code>K = °C + 273.15</code></div>
+            <div class="formula"><span class="formula-cap">Fahrenheit → Celsius</span><code>°C = (°F − 32) × 5/9</code></div>
+            <div class="formula"><span class="formula-cap">Fahrenheit → Kelvin</span><code>K = (°F − 32) × 5/9 + 273.15</code></div>
+            <div class="formula"><span class="formula-cap">Kelvin → Celsius</span><code>°C = K − 273.15</code></div>
+            <div class="formula"><span class="formula-cap">Kelvin → Fahrenheit</span><code>°F = (K − 273.15) × 9/5 + 32</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FIELD NOTES ================= -->
+    <section id="notes" class="section">
+      <div class="section-head">
+        <span class="section-kicker">04 — KNOWLEDGE</span>
+        <h2 class="section-title">Field <span class="accent-gradient">Notes</span></h2>
+        <p class="section-sub">Key concepts in temperature measurement.</p>
+      </div>
+
+      <div class="notes-grid">
+        <article class="card note-card tilt-card"><span class="note-num">01</span><h3>Temperature is motion</h3><p>Temperature measures average kinetic energy of particles. Faster motion means higher readings.</p></article>
+        <article class="card note-card tilt-card"><span class="note-num">02</span><h3>Absolute zero</h3><p>The lowest possible temperature is −273.15 °C, −459.67 °F, or 0 K, where thermal motion stops.</p></article>
+        <article class="card note-card tilt-card"><span class="note-num">03</span><h3>Celsius scale</h3><p>Anchored to water: 0 °C freezes and 100 °C boils at standard pressure — used worldwide.</p></article>
+        <article class="card note-card tilt-card"><span class="note-num">04</span><h3>Fahrenheit scale</h3><p>Uses 32 °F freezing and 212 °F boiling, giving a finer everyday range for weather.</p></article>
+        <article class="card note-card tilt-card"><span class="note-num">05</span><h3>Kelvin scale</h3><p>An absolute thermodynamic scale starting at 0 K. One kelvin equals one degree Celsius in size.</p></article>
+        <article class="card note-card tilt-card"><span class="note-num">06</span><h3>Triple point</h3><p>At 273.16 K (0.01 °C), water coexists as ice, liquid, and vapour — used to define standards.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><span class="brand-orb small"></span><span>THERMOSCOPE</span></div>
+      <p class="footer-note">Realistic 3D Temperature Studio</p>
+      <p class="footer-meta">© 2025 Thermoscope</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
